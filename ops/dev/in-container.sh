@@ -11,7 +11,7 @@ shift 2
 if [ "$mode" = copy ]; then
   mkdir -p /work
   cd /src
-  tar --exclude=./.git --exclude=.env --exclude=node_modules --exclude=target --exclude=dist -cf - . | tar -xf - -C /work
+  tar --exclude=./.git --exclude=.env --exclude=db.env --exclude=node_modules --exclude=target --exclude=dist -cf - . | tar -xf - -C /work
   cd "/work/$directory"
 else
   cd "/src/$directory"

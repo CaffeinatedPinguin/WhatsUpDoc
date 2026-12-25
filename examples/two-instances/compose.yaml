@@ -1,5 +1,6 @@
 # A hub and a remote instance on one machine, to try the synchronisation.
 #   cp examples/two-instances/.env.example examples/two-instances/.env
+#   cp examples/two-instances/db.env.example examples/two-instances/db.env
 #   docker compose -f examples/two-instances/compose.yaml up -d --build
 # Hub: http://localhost:8080, office: http://localhost:8081
 name: whatsupdoc-two
@@ -11,7 +12,7 @@ x-database: &database
   <<: *hardened
   image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
   user: "70:70"
-  env_file: [.env]
+  env_file: [db.env]
   environment:
     POSTGRES_DB: whatsupdoc
     POSTGRES_USER: whatsupdoc
@@ -28,7 +29,7 @@ x-backend: &backend
     context: ../..
     dockerfile: ops/app/backend.Dockerfile
   image: whatsupdoc-backend:local
-  env_file: [.env]
+  env_file: [.env, db.env]
   tmpfs:
     - /tmp
   healthcheck:

@@ -24,16 +24,19 @@ help: ## Show available commands.
 ops/.env:
 	cp ops/.env.example ops/.env
 
-up: ops/.env ## Build and start the app from the sources, then wait for it (settings in ops/.env).
+ops/db.env:
+	cp ops/db.env.example ops/db.env
+
+up: ops/.env ops/db.env ## Build and start the app from the sources, then wait for it (secrets in ops/db.env and ops/.env).
 	$(APP) up -d --build --wait --wait-timeout 180
 
-down: ops/.env ## Stop the app and keep its data.
+down: ops/.env ops/db.env ## Stop the app and keep its data.
 	$(APP) down
 
-logs: ops/.env ## Follow the application logs.
+logs: ops/.env ops/db.env ## Follow the application logs.
 	$(APP) logs --tail 100 -f
 
-build: ops/.env ## Build both images, or one with S=backend or S=frontend.
+build: ops/.env ops/db.env ## Build both images, or one with S=backend or S=frontend.
 	@case "$$S" in ''|backend|frontend) ;; *) echo 'make: S must be backend or frontend' >&2; exit 2 ;; esac
 	$(APP) build $$S
 

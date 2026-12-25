@@ -1,6 +1,7 @@
 # One instance: PostgreSQL, backend and the status page.
-# Secrets live in ops/.env (ops/.env.example). Your own port, version or configuration file go to
-# ops/compose.override.yaml (ops/compose.override.yaml.example), which compose reads by itself here:
+# Secrets live in ops/db.env and ops/.env (see the .example files). Your own port, version or
+# configuration file go to ops/compose.override.yaml (ops/compose.override.yaml.example), which compose
+# reads by itself here:
 #   cd ops && docker compose up -d --build
 # Without --build the released images are used.
 name: whatsupdoc
@@ -17,7 +18,7 @@ services:
     <<: *hardened
     image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     user: "70:70"
-    env_file: [.env]
+    env_file: [db.env]
     environment:
       POSTGRES_DB: whatsupdoc
       POSTGRES_USER: whatsupdoc
@@ -38,7 +39,7 @@ services:
       context: ..
       dockerfile: ops/app/backend.Dockerfile
     # The database password and the tokens the configuration file names.
-    env_file: [.env]
+    env_file: [.env, db.env]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/whatsupdoc
       SPRING_DATASOURCE_USERNAME: whatsupdoc

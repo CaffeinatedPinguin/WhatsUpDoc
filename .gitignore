@@ -12,7 +12,10 @@ data/
 .project
 .settings/
 
-# Secrets and settings of a local compose run; ops/.env.example is the template.
+# Secrets of a local compose run; the .example files beside them are the templates.
 .env
+db.env
+# The name used before; a copy that is left over still holds secrets.
+ops/secrets.env
 # Own port, version or configuration file of a local run.
 ops/compose.override.yaml

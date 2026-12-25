@@ -26,7 +26,7 @@ jobs:
       groups: |
         backend: backend/* api/* pom.xml mvnw mvnw.cmd .mvn/* config/* lombok.config
         frontend: frontend/* api/*
-        stack: ops/app/* ops/ci/* ops/compose.yaml ops/.env.example examples/* .dockerignore .github/workflows/ci.yml
+        stack: ops/app/* ops/ci/* ops/compose.yaml ops/.env.example ops/db.env.example examples/* .dockerignore .github/workflows/ci.yml
 
   backend:
     needs: changes

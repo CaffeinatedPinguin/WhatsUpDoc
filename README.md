@@ -9,7 +9,8 @@ instances. No accounts, no login, no settings in the browser.
 ## Start
 
 ```sh
-cp ops/.env.example ops/.env   # set POSTGRES_PASSWORD
+cp ops/db.env.example ops/db.env   # set POSTGRES_PASSWORD
+cp ops/.env.example ops/.env       # the tokens your configuration names
 cd ops
 docker compose up -d --build
 ```
@@ -17,8 +18,9 @@ docker compose up -d --build
 The page is at <http://localhost:8080> and shows the checks of
 [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml).
 
-Secrets live in `ops/.env`, which git ignores: `POSTGRES_PASSWORD` and the tokens the configuration names.
-[ops/.env.example](ops/.env.example) is the template.
+Secrets live in two files that git ignores: `ops/db.env` holds `POSTGRES_PASSWORD`, `ops/.env` the tokens the
+configuration names, which the database never sees. Templates: [ops/db.env.example](ops/db.env.example),
+[ops/.env.example](ops/.env.example).
 
 Your own configuration file, another port or a fixed release go to `ops/compose.override.yaml`, which
 git ignores too: copy [ops/compose.override.yaml.example](ops/compose.override.yaml.example) and keep
@@ -141,6 +143,7 @@ To try it on one machine:
 
 ```sh
 cp examples/two-instances/.env.example examples/two-instances/.env
+cp examples/two-instances/db.env.example examples/two-instances/db.env
 docker compose -f examples/two-instances/compose.yaml up -d --build
 ```
 
@@ -170,7 +173,7 @@ make          # list the commands
 make check    # backend and frontend: formatting, static checks, tests, build
 make fast     # only the sides changed since origin/main (BASE=... for another)
 make format   # rewrite the sources with the formatters
-make up       # build and start the app (creates ops/.env if missing), then `make logs`, `make down`
+make up       # build and start the app (creates the env files if missing), then `make logs`, `make down`
 make dev      # page with hot reload on http://localhost:5173, against the app of `make up`
 make run S=java A="test -pl backend"   # Maven, or pnpm with S=node, in a container
 ```
