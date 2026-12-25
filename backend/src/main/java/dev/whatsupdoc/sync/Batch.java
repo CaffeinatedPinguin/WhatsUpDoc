@@ -16,8 +16,8 @@ import org.jspecify.annotations.Nullable;
 
 /** What one instance sends to another: all of its checks as they are, and results not yet confirmed. */
 public record Batch(
-        @NotNull @Size(max = LocalCheck.MAX_CHECKS) List<@Valid Check> checks,
-        @NotNull @Size(max = Batch.MAX_RESULTS) List<@Valid Result> results) {
+        @NotNull @Size(max = LocalCheck.MAX_CHECKS) List<@NotNull @Valid Check> checks,
+        @NotNull @Size(max = Batch.MAX_RESULTS) List<@NotNull @Valid Result> results) {
 
     public static final int MAX_RESULTS = 1000;
 

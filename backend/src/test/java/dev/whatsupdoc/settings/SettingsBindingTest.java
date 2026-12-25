@@ -85,6 +85,7 @@ class SettingsBindingTest {
                     whatsupdoc.retention.results=-1s                                                | retention
                     whatsupdoc.retention.summaries=0s                                               | retention
                     whatsupdoc.http.blog.timeout=-1s                                                | timeout
+                    whatsupdoc.http.blog.timeout=500us                                              | timeout
                     whatsupdoc.http.blog.expected-status=                                           | expectedStatus
                     whatsupdoc.http.blog.unexpected-status=                                         | unexpectedStatus
                     whatsupdoc.http.blog.expected-status=201;whatsupdoc.http.blog.unexpected-status=200 | not both

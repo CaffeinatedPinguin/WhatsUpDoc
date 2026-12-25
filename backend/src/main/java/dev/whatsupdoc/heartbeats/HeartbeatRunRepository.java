@@ -25,4 +25,6 @@ interface HeartbeatRunRepository extends ListCrudRepository<HeartbeatRun, UUID> 
     List<HeartbeatRun> findTop50ByCheckIdOrderByCreatedAtDesc(String checkId);
 
     void deleteByCreatedAtBefore(Instant limit);
+
+    void deleteByCreatedAtBeforeAndIdNotIn(Instant limit, List<UUID> kept);
 }

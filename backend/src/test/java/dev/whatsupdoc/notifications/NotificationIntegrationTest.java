@@ -97,6 +97,24 @@ class NotificationIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aNewerMessageWaitsBehindOneThatIsToBeRetried() {
+        // given
+        Notification down = Notification.pending("phone", new Alert("awaria", "brak"), clock.instant())
+                .after(Delivery.RETRY, clock.instant());
+        aggregates.insert(down);
+        clock.advance(Duration.ofSeconds(1));
+        Notification up = Notification.pending("phone", new Alert("działa", "OK"), clock.instant());
+        aggregates.insert(up);
+
+        // when
+        outbox.send();
+
+        // then
+        Integer tried = jdbc.queryForObject("SELECT sum(attempts) FROM notification", Integer.class);
+        assertThat(tried).isOne();
+    }
+
+    @Test
     void aDayWithoutSuccessEndsTheRetries() {
         // given
         Notification old = Notification.pending("phone", new Alert("a", "b"), clock.instant());
