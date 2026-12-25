@@ -1,36 +1,60 @@
-# Everything runs in containers; this file only starts them. ARGS adds arguments.
+# Everything runs in containers; this file only starts them. `make` lists the commands.
 
-# On Windows a plain "bash" may be the one of WSL, so the one of Git is named.
 ifeq ($(OS),Windows_NT)
-BASH := "C:/Program Files/Git/bin/bash.exe"
+include ops/make/windows.mk
 else
-BASH := bash
+include ops/make/debian.mk
 endif
+.SHELLFLAGS := -eu -o pipefail -c
 
-RUN := $(BASH) ops/dev/run.sh
+# Export literal arguments so neither Make nor the shell evaluates their contents.
+override S := $(value S)
+override A := $(value A)
+override BASE := $(value BASE)
+export S A BASE
 
-.PHONY: help check backend frontend format in
+APP := docker compose -f ops/compose.yaml
 
-help:
-	@echo make check     backend and frontend checks in parallel
-	@echo make backend   compile, test and static checks of the backend
-	@echo make frontend  format, lint, types, test and build of the frontend
-	@echo make format    rewrite the sources with the formatters
-	@echo make in ARGS=...  a command in a container, such as node copy pnpm test
+.PHONY: help up down logs build dev check fast format run
 
-# Both at the same time, each on a fresh copy of the sources.
-check:
-	@$(BASH) ops/dev/check.sh
+help: ## Show available commands.
+	@awk 'BEGIN { FS = ":.*## " } /^[a-z]+:.*## / { printf "  %-8s %s\n", $$1, $$2 }' Makefile
 
-backend:
-	@$(RUN) java copy ./mvnw -B -ntp verify $(ARGS)
+up: ## Build and start the app from the sources, then wait for it (needs POSTGRES_PASSWORD).
+	$(APP) up -d --build --wait --wait-timeout 180
 
-frontend:
-	@$(RUN) node copy sh -c "sh /src/ops/dev/frontend-check.sh"
+# Compose wants the password even when it starts nothing.
+down logs build: export POSTGRES_PASSWORD := $(or $(POSTGRES_PASSWORD),unused)
 
-format:
-	@$(RUN) java mount ./mvnw -B -ntp -q spotless:apply
-	@$(RUN) node mount npx --yes prettier@3.10.2 --write .
+down: ## Stop the app and keep its data.
+	$(APP) down
 
-in:
-	@$(RUN) $(ARGS)
+logs: ## Follow the application logs.
+	$(APP) logs --tail 100 -f
+
+build: ## Build both images, or one with S=backend or S=frontend.
+	@case "$$S" in ''|backend|frontend) ;; *) echo 'make: S must be backend or frontend' >&2; exit 2 ;; esac
+	$(APP) build $$S
+
+dev: ## Start the page with hot reload on port 5173, against the app of `make up`.
+	@bash ops/dev/run.sh node-mount mount pnpm install --frozen-lockfile
+	@DEV_PORTS=1 bash ops/dev/run.sh node-mount mount pnpm dev --host 0.0.0.0
+
+check: ## Check the backend and the frontend, both at the same time.
+	@bash ops/dev/check.sh
+
+fast: ## Check only the sides changed since BASE (default origin/main).
+	@bash ops/dev/fast.sh "$${BASE:-origin/main}"
+
+format: ## Rewrite the sources with the formatters.
+	@bash ops/dev/run.sh java mount ./mvnw -B -ntp -q spotless:apply
+	@bash ops/dev/run.sh node-mount mount pnpm install --frozen-lockfile
+	@bash ops/dev/run.sh node-mount mount pnpm run format
+
+run: ## Run Maven or pnpm: S=java|node A="arguments".
+	@case "$$S" in \
+	  java) service=java tool=./mvnw ;; \
+	  node) service=node-mount tool=pnpm ;; \
+	  *) echo 'make: S is required and must be java or node' >&2; exit 2 ;; \
+	esac; \
+	set -f; IFS=$$' \t\n'; bash ops/dev/run.sh "$$service" mount "$$tool" $$A

@@ -17,7 +17,8 @@ One maintainer. Small on purpose: KISS, SOLID, DRY, AHA.
   dependencies. Other modules use only a module's top package; controllers live in `<module>.web`.
 - `frontend/` — `app` composes, `features/<name>` behind `index.ts`, `shared` without app knowledge.
 - `api/status.example.json` — the shape of `GET /api/status`; a backend and a frontend test read it.
-- `ops/` — development containers (`ops/dev`), images and compose (`ops/app`, `ops/compose.yaml`).
+- `ops/` — Make includes per host (`ops/make`), development containers (`ops/dev`), images and compose
+  (`ops/app`, `ops/compose.yaml`).
 
 ## Local rules
 
