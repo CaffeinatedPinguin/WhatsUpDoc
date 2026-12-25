@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -30,9 +31,20 @@ class Outbox {
 
     @Scheduled(fixedDelayString = "PT5S")
     void send() {
-        List<Notification> due = notifications.findTop20ByStateAndNextAttemptAtLessThanEqualOrderByCreatedAt(
-                Notification.State.PENDING, clock.instant());
-        due.forEach(this::send);
+        notifications.findByStateOrderByCreatedAt(Notification.State.PENDING).stream()
+                .collect(Collectors.groupingBy(Notification::channel))
+                .values()
+                .forEach(this::sendInOrder);
+    }
+
+    /** A later message never overtakes one that waits for its next try: "up" must not precede "down". */
+    private void sendInOrder(List<Notification> queue) {
+        for (Notification notification : queue) {
+            boolean waits = notification.nextAttemptAt().isAfter(clock.instant());
+            if (waits || send(notification) == Notification.State.PENDING) {
+                return;
+            }
+        }
     }
 
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT3M")
@@ -42,7 +54,7 @@ class Outbox {
         writes.run(() -> notifications.deleteByCreatedAtBeforeAndStateNot(limit, Notification.State.PENDING));
     }
 
-    private void send(Notification notification) {
+    private Notification.State send(Notification notification) {
         ChannelSettings settings = properties.notifications().get(notification.channel());
         Delivery delivery = settings == null ? Delivery.REJECTED : deliver(settings, notification.alert());
         Notification updated = notification.after(delivery, clock.instant());
@@ -50,6 +62,7 @@ class Outbox {
             log.error("Gave up on notification '{}' for channel {}", updated.title(), updated.channel());
         }
         writes.run(() -> notifications.save(updated));
+        return updated.state();
     }
 
     private Delivery deliver(ChannelSettings settings, Alert alert) {

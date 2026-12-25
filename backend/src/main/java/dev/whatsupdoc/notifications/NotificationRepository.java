@@ -7,8 +7,7 @@ import org.springframework.data.repository.ListCrudRepository;
 
 interface NotificationRepository extends ListCrudRepository<Notification, UUID> {
 
-    List<Notification> findTop20ByStateAndNextAttemptAtLessThanEqualOrderByCreatedAt(
-            Notification.State state, Instant now);
+    List<Notification> findByStateOrderByCreatedAt(Notification.State state);
 
     void deleteByCreatedAtBeforeAndStateNot(Instant limit, Notification.State state);
 }

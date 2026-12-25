@@ -178,6 +178,42 @@ class HeartbeatIntegrationTest extends IntegrationTest {
         assertThat(state()).isEqualTo("DOWN");
     }
 
+    @Test
+    void theLastJudgedDeadlineOutlivesTheRetention() {
+        // given
+        clock.set(Instant.parse("2026-06-10T01:05:00Z"));
+        ping("backup/success", TOKEN, "");
+        clock.set(Instant.parse("2026-06-10T01:16:00Z"));
+        watch.check();
+        clock.set(Instant.parse("2026-06-11T01:05:00Z"));
+        ping("backup/success", TOKEN, "");
+        clock.set(Instant.parse("2026-06-11T01:16:00Z"));
+        watch.check();
+
+        // when
+        clock.advance(Duration.ofDays(15));
+        watch.removeExpired();
+
+        // then
+        assertThat(runs.latest("backup"))
+                .singleElement()
+                .extracting(HeartbeatRun::dueAt)
+                .isEqualTo(Instant.parse("2026-06-11T01:00:00Z"));
+    }
+
+    @Test
+    void oldRunsGoWhenNoDeadlineWasJudged() {
+        // given
+        ping("backup/success", TOKEN, "");
+
+        // when
+        clock.advance(Duration.ofDays(15));
+        watch.removeExpired();
+
+        // then
+        assertThat(runs.latest("backup")).isEmpty();
+    }
+
     @ParameterizedTest
     @CsvSource({"false", "true"})
     void aRunThatEndsAfterItsLimitStaysFailed(boolean watchedFirst) {

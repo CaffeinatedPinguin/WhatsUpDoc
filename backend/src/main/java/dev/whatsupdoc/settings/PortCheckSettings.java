@@ -24,8 +24,8 @@ public record PortCheckSettings(
 
     public PortCheckSettings {
         PortRanges.parse(ports);
-        boolean timely = timeout.isPositive() && timeout.compareTo(every) < 0;
-        SettingsRules.require(timely, name + ": timeout must be positive and shorter than every");
+        boolean timely = timeout.toMillis() > 0 && timeout.compareTo(every) < 0;
+        SettingsRules.require(timely, name + ": timeout must be at least 1ms and shorter than every");
     }
 
     public List<Integer> portNumbers() {
