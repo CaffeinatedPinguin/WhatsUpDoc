@@ -162,8 +162,13 @@ release cannot be changed.
 Everything runs in containers; you need Docker, Git and GNU make.
 
 ```sh
+make          # list the commands
 make check    # backend and frontend: formatting, static checks, tests, build
+make fast     # only the sides changed since origin/main (BASE=... for another)
 make format   # rewrite the sources with the formatters
+make up       # build and start the app (needs POSTGRES_PASSWORD), then `make logs`, `make down`
+make dev      # page with hot reload on http://localhost:5173, against the app of `make up`
+make run S=java A="test -pl backend"   # Maven, or pnpm with S=node, in a container
 ```
 
 See [AGENTS.md](AGENTS.md) for the structure and the rules.

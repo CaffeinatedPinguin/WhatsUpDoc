@@ -21,7 +21,24 @@ services:
       - node-modules:/work/frontend/node_modules
     environment:
       CI: "true"
+  # Works on the checkout itself (dev server, formatting); its packages stay out of the checkout.
+  node-mount:
+    image: node:26
+    volumes:
+      - ../..:/src
+      - pnpm-store:/pnpm-store
+      - mount-modules:/src/frontend/node_modules
+    environment:
+      CI: "true"
+      # File events of a Windows host do not reach the container.
+      CHOKIDAR_USEPOLLING: "true"
+      DEV_BACKEND_URL: http://host.docker.internal:${WHATSUPDOC_PORT:-8080}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:5173:5173"
 volumes:
   maven-cache:
   pnpm-store:
   node-modules:
+  mount-modules:
