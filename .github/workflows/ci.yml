@@ -7,6 +7,7 @@ on:
     types: [opened, synchronize, reopened, edited]   # edited = PR title changed
   push:
     branches: [main]
+    tags: ["v*.*.*"]
   workflow_dispatch:
 
 permissions: {}
@@ -20,21 +21,21 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@2a884863c0031e3ec1352406613ba56a3350c63a
     with:
       groups: |
         backend: backend/* api/* pom.xml mvnw mvnw.cmd .mvn/* config/* lombok.config
         frontend: frontend/* api/*
-        stack: ops/app/* ops/compose.yaml examples/* .dockerignore .github/workflows/ci.yml
+        stack: ops/app/* ops/ci/* ops/compose.yaml examples/* .dockerignore .github/workflows/ci.yml
 
   backend:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.groups), 'backend')
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@2a884863c0031e3ec1352406613ba56a3350c63a
     with:
-      check-release-tag: false
+      check-release-tag: true
       artifact-name: ""
 
   frontend:
@@ -42,60 +43,61 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.groups), 'frontend')
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@2a884863c0031e3ec1352406613ba56a3350c63a
     with:
       working-directory: frontend
       scripts: format:check lint typecheck test build
       artifact-name: ""
-      check-release-tag: false
+      check-release-tag: true
 
   # Builds both images and starts them with a database: the page and the API have to answer.
-  # Everything that goes into an image can break it, so the code groups count too.
+  # Everything that goes into an image can break it, so the code groups count too. A version tag
+  # publishes exactly these tested images, and only after the code checks passed.
   stack:
-    needs: changes
+    needs: [changes, backend, frontend]
     if: >-
-      contains(fromJSON(needs.changes.outputs.groups), 'stack')
+      !cancelled() && !failure()
+      && (contains(fromJSON(needs.changes.outputs.groups), 'stack')
       || contains(fromJSON(needs.changes.outputs.groups), 'backend')
-      || contains(fromJSON(needs.changes.outputs.groups), 'frontend')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+      || contains(fromJSON(needs.changes.outputs.groups), 'frontend'))
     permissions:
       contents: read
-    env:
-      POSTGRES_PASSWORD: ci-only
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Start the stack
-        run: docker compose -f ops/compose.yaml up -d --build --wait
-      - name: Smoke test
-        run: |
-          curl -fsS --retry 10 --retry-all-errors http://localhost:8080/healthz
-          curl -fsS http://localhost:8080/api/status
-          curl -fsS http://localhost:8080/ > /dev/null
-      - name: Logs
-        if: failure()
-        run: docker compose -f ops/compose.yaml logs
+      packages: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/docker-compose.yml@2a884863c0031e3ec1352406613ba56a3350c63a
+    with:
+      compose-file: ops/compose.yaml
+      images: backend=whatsupdoc-backend frontend=whatsupdoc-frontend
+      setup-script: ops/ci/setup.sh
+      smoke-script: ops/ci/smoke.sh
+      push: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
+
+  release:
+    needs: stack
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: CaffeinatedPinguin/templates/.github/workflows/release.yml@2a884863c0031e3ec1352406613ba56a3350c63a
+    with:
+      title-prefix: "WhatsUpDoc "
+      image-names: ${{ needs.stack.outputs.image-names }}
 
   conventions:
     if: github.event_name == 'pull_request'
     permissions: {}
-    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@2a884863c0031e3ec1352406613ba56a3350c63a
 
   dependency-review:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@2a884863c0031e3ec1352406613ba56a3350c63a
     with:
       fail-on-severity: high
 
   # The baseline required check: passes when every needed job is green or skipped.
   ci-required:
     if: always()
-    needs: [changes, backend, frontend, stack, conventions, dependency-review]
+    needs: [changes, backend, frontend, stack, release, conventions, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions: {}
