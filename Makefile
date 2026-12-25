@@ -13,7 +13,8 @@ override A := $(value A)
 override BASE := $(value BASE)
 export S A BASE
 
-APP := docker compose -f ops/compose.yaml
+# Run from ops/, so compose also reads ops/compose.override.yaml.
+APP := cd ops && docker compose
 
 .PHONY: help up down logs build dev check fast format run
 

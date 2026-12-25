@@ -1,36 +1,51 @@
 # A hub and a remote instance on one machine, to try the synchronisation.
-#   OFFICE_TOKEN=... docker compose -f examples/two-instances/compose.yaml up -d --build
+#   cp examples/two-instances/.env.example examples/two-instances/.env
+#   docker compose -f examples/two-instances/compose.yaml up -d --build
 # Hub: http://localhost:8080, office: http://localhost:8081
 name: whatsupdoc-two
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges=true]
 x-database: &database
-  image: postgres:17-alpine
+  <<: *hardened
+  image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+  user: "70:70"
+  env_file: [.env]
   environment:
     POSTGRES_DB: whatsupdoc
     POSTGRES_USER: whatsupdoc
-    POSTGRES_PASSWORD: local-trial-only
+  tmpfs:
+    - /tmp
+    - /var/run/postgresql
   healthcheck:
     test: ["CMD", "pg_isready", "-U", "whatsupdoc"]
     interval: 3s
     retries: 20
 x-backend: &backend
+  <<: *hardened
   build:
     context: ../..
     dockerfile: ops/app/backend.Dockerfile
   image: whatsupdoc-backend:local
+  env_file: [.env]
+  tmpfs:
+    - /tmp
   healthcheck:
-    test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+    test: ["CMD", "java", "-Xmx16m", "-XX:TieredStopAtLevel=1", "-cp", "/app", "Health"]
     interval: 5s
+    timeout: 5s
     retries: 12
     start_period: 30s
-x-datasource: &datasource
-  SPRING_DATASOURCE_USERNAME: whatsupdoc
-  SPRING_DATASOURCE_PASSWORD: local-trial-only
-  OFFICE_TOKEN: ${OFFICE_TOKEN:?set OFFICE_TOKEN}
 x-frontend: &frontend
+  <<: *hardened
   build:
     context: ../..
     dockerfile: ops/app/frontend.Dockerfile
   image: whatsupdoc-frontend:local
+  tmpfs:
+    - /tmp
+    - /etc/nginx/conf.d:uid=101,gid=101
 
 services:
   hub-db: *database
@@ -39,8 +54,8 @@ services:
   hub-backend:
     <<: *backend
     environment:
-      <<: *datasource
       SPRING_DATASOURCE_URL: jdbc:postgresql://hub-db:5432/whatsupdoc
+      SPRING_DATASOURCE_USERNAME: whatsupdoc
     volumes:
       - ./hub.yaml:/config/whatsupdoc.yaml:ro
     depends_on:
@@ -50,8 +65,8 @@ services:
   office-backend:
     <<: *backend
     environment:
-      <<: *datasource
       SPRING_DATASOURCE_URL: jdbc:postgresql://office-db:5432/whatsupdoc
+      SPRING_DATASOURCE_USERNAME: whatsupdoc
     volumes:
       - ./office.yaml:/config/whatsupdoc.yaml:ro
     depends_on:

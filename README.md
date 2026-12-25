@@ -10,24 +10,25 @@ instances. No accounts, no login, no settings in the browser.
 
 ```sh
 cp ops/.env.example ops/.env   # set POSTGRES_PASSWORD
-docker compose -f ops/compose.yaml up -d --build
+cd ops
+docker compose up -d --build
 ```
 
 The page is at <http://localhost:8080> and shows the checks of
 [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml).
 
-Secrets and settings live in `ops/.env`, which git ignores; [ops/.env.example](ops/.env.example) is the
-template.
+Secrets live in `ops/.env`, which git ignores: `POSTGRES_PASSWORD` and the tokens the configuration names.
+[ops/.env.example](ops/.env.example) is the template.
 
-| Variable | Meaning |
-|---|---|
-| `POSTGRES_PASSWORD` | password of the database, required |
-| `WHATSUPDOC_CONFIG_FILE` | your configuration file (absolute path, or relative to `ops/`) |
-| `WHATSUPDOC_PORT` | port of the page, `8080` |
-| `WHATSUPDOC_VERSION` | released version to run, `stable` by default |
+Your own configuration file, another port or a fixed release go to `ops/compose.override.yaml`, which
+git ignores too: copy [ops/compose.override.yaml.example](ops/compose.override.yaml.example) and keep
+what you need. Compose reads it by itself when run from `ops/`, and so does `make`.
 
-The command above builds from the sources. After the first release the published images run without a
-build: `docker compose -f ops/compose.yaml pull`, then `up -d --no-build`.
+The commands above build from the sources. After the first release the published images run without a
+build: `docker compose pull`, then `docker compose up -d --no-build`, both in `ops/`.
+
+Every service runs without root, also under the `userns-remap` setting of Docker, so the configuration file
+must be readable by every user (`chmod 644`). It holds no secrets.
 
 Run one backend per database.
 
@@ -35,7 +36,7 @@ Run one backend per database.
 
 The annotated example [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml) shows every section.
 
-- A change applies after a restart: `docker compose -f ops/compose.yaml restart backend`.
+- A change applies after a restart: `docker compose restart backend` in `ops/`.
 - A misspelled field, an impossible value (cron, port range, duration), a repeated id or a token whose
   `${VARIABLE}` is not set stops the start with a message that names the problem.
 - The key of an entry is its permanent id. Renaming it starts a new history.
@@ -139,7 +140,8 @@ alerts for its own checks; do not check the same target from both.
 To try it on one machine:
 
 ```sh
-OFFICE_TOKEN=any-long-random-text docker compose -f examples/two-instances/compose.yaml up -d --build
+cp examples/two-instances/.env.example examples/two-instances/.env
+docker compose -f examples/two-instances/compose.yaml up -d --build
 ```
 
 The hub is at <http://localhost:8080>, the office at <http://localhost:8081>.

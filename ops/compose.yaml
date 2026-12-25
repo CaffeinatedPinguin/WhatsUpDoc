@@ -1,6 +1,7 @@
 # One instance: PostgreSQL, backend and the status page.
-# Secrets and settings live in ops/.env; start from ops/.env.example.
-#   docker compose -f ops/compose.yaml up -d --build
+# Secrets live in ops/.env (ops/.env.example). Your own port, version or configuration file go to
+# ops/compose.override.yaml (ops/compose.override.yaml.example), which compose reads by itself here:
+#   cd ops && docker compose up -d --build
 # Without --build the released images are used.
 name: whatsupdoc
 
@@ -32,11 +33,11 @@ services:
 
   backend:
     <<: *hardened
-    image: ghcr.io/caffeinatedpinguin/whatsupdoc-backend:${WHATSUPDOC_VERSION:-stable}
+    image: ghcr.io/caffeinatedpinguin/whatsupdoc-backend:stable
     build:
       context: ..
       dockerfile: ops/app/backend.Dockerfile
-    # The database password and the tokens the configuration names as ${NAME}.
+    # The database password and the tokens the configuration file names.
     env_file: [.env]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/whatsupdoc
@@ -44,7 +45,7 @@ services:
     tmpfs:
       - /tmp
     volumes:
-      - ${WHATSUPDOC_CONFIG_FILE:-../examples/whatsupdoc.yaml}:/config/whatsupdoc.yaml:ro
+      - ../examples/whatsupdoc.yaml:/config/whatsupdoc.yaml:ro
     depends_on:
       db:
         condition: service_healthy
@@ -57,7 +58,7 @@ services:
 
   frontend:
     <<: *hardened
-    image: ghcr.io/caffeinatedpinguin/whatsupdoc-frontend:${WHATSUPDOC_VERSION:-stable}
+    image: ghcr.io/caffeinatedpinguin/whatsupdoc-frontend:stable
     build:
       context: ..
       dockerfile: ops/app/frontend.Dockerfile
@@ -66,7 +67,7 @@ services:
       # The start script writes the nginx configuration from the template.
       - /etc/nginx/conf.d:uid=101,gid=101
     ports:
-      - "${WHATSUPDOC_PORT:-8080}:8080"
+      - "8080:8080"
     depends_on:
       backend:
         condition: service_healthy

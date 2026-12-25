@@ -63,7 +63,7 @@ updates:
     open-pull-requests-limit: 3
 
   - package-ecosystem: docker-compose
-    directories: [/ops, /ops/dev]
+    directories: [/ops, /ops/dev, /examples/two-instances]
     schedule:
       interval: monthly
     cooldown:

@@ -14,3 +14,5 @@ data/
 
 # Secrets and settings of a local compose run; ops/.env.example is the template.
 .env
+# Own port, version or configuration file of a local run.
+ops/compose.override.yaml
