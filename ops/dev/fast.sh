@@ -10,8 +10,9 @@ if ! git rev-parse --verify -q "$1^{commit}" >/dev/null; then
   exec bash ops/dev/check.sh
 fi
 
-tracked=$(git diff --name-only --no-renames "$1")
-untracked=$(git ls-files --others --exclude-standard)
+# Unquoted paths: a quoted name with Polish letters would match neither side.
+tracked=$(git -c core.quotePath=false diff --name-only --no-renames "$1")
+untracked=$(git -c core.quotePath=false ls-files --others --exclude-standard)
 changed="$tracked
 $untracked"
 

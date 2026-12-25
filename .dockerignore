@@ -8,4 +8,5 @@ docs
 **/dist
 **/.env
 **/.env.*
+**/db.env
 **/secrets.env

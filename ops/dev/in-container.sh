@@ -11,7 +11,9 @@ shift 2
 if [ "$mode" = copy ]; then
   mkdir -p /work
   cd /src
-  tar --exclude=./.git --exclude=node_modules --exclude=target --exclude=dist -cf - . | tar -xf - -C /work
+  # Through a file: sh has no pipefail, so a pipe would hide a source file that could not be read.
+  tar --exclude=./.git --exclude=.env --exclude=db.env --exclude=secrets.env --exclude=node_modules --exclude=target --exclude=dist -cf /tmp/sources.tar .
+  tar -xf /tmp/sources.tar -C /work
   cd "/work/$directory"
 else
   cd "/src/$directory"

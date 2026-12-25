@@ -13,26 +13,30 @@ override A := $(value A)
 override BASE := $(value BASE)
 export S A BASE
 
-APP := docker compose -f ops/compose.yaml
+# Run from ops/, so compose also reads ops/compose.override.yaml.
+APP := cd ops && docker compose
 
 .PHONY: help up down logs build dev check fast format run
 
 help: ## Show available commands.
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z]+:.*## / { printf "  %-8s %s\n", $$1, $$2 }' Makefile
 
-up: ## Build and start the app from the sources, then wait for it (needs POSTGRES_PASSWORD).
+ops/.env:
+	cp ops/.env.example ops/.env
+
+ops/db.env:
+	cp ops/db.env.example ops/db.env
+
+up: ops/.env ops/db.env ## Build and start the app from the sources, then wait for it (secrets in ops/db.env and ops/.env).
 	$(APP) up -d --build --wait --wait-timeout 180
 
-# Compose wants the password even when it starts nothing.
-down logs build: export POSTGRES_PASSWORD := $(or $(POSTGRES_PASSWORD),unused)
-
-down: ## Stop the app and keep its data.
+down: ops/.env ops/db.env ## Stop the app and keep its data.
 	$(APP) down
 
-logs: ## Follow the application logs.
+logs: ops/.env ops/db.env ## Follow the application logs.
 	$(APP) logs --tail 100 -f
 
-build: ## Build both images, or one with S=backend or S=frontend.
+build: ops/.env ops/db.env ## Build both images, or one with S=backend or S=frontend.
 	@case "$$S" in ''|backend|frontend) ;; *) echo 'make: S must be backend or frontend' >&2; exit 2 ;; esac
 	$(APP) build $$S
 

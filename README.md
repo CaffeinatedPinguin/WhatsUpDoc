@@ -9,23 +9,28 @@ instances. No accounts, no login, no settings in the browser.
 ## Start
 
 ```sh
-export POSTGRES_PASSWORD=change-me
-docker compose -f ops/compose.yaml up -d --build
+cp ops/db.env.example ops/db.env   # set POSTGRES_PASSWORD
+cp ops/.env.example ops/.env       # the tokens your configuration names
+cd ops
+docker compose up -d --build
 ```
 
 The page is at <http://localhost:8080> and shows the checks of
 [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml).
 
-| Variable | Meaning |
-|---|---|
-| `POSTGRES_PASSWORD` | password of the database, required |
-| `WHATSUPDOC_CONFIG_FILE` | your configuration file (absolute path, or relative to `ops/`) |
-| `WHATSUPDOC_ENV_FILE` | file with the tokens the configuration refers to, by default `ops/secrets.env` |
-| `WHATSUPDOC_PORT` | port of the page, `8080` |
-| `WHATSUPDOC_VERSION` | released version to run, `stable` by default |
+Secrets live in two files that git ignores: `ops/db.env` holds `POSTGRES_PASSWORD`, `ops/.env` the tokens the
+configuration names, which the database never sees. Templates: [ops/db.env.example](ops/db.env.example),
+[ops/.env.example](ops/.env.example).
 
-The command above builds from the sources. After the first release the published images run without a
-build: `docker compose -f ops/compose.yaml pull`, then `up -d --no-build`.
+Your own configuration file, another port or a fixed release go to `ops/compose.override.yaml`, which
+git ignores too: copy [ops/compose.override.yaml.example](ops/compose.override.yaml.example) and keep
+what you need. Compose reads it by itself when run from `ops/`, and so does `make`.
+
+The commands above build from the sources. After the first release the published images run without a
+build: `docker compose pull`, then `docker compose up -d --no-build`, both in `ops/`.
+
+Every service runs without root, also under the `userns-remap` setting of Docker, so the configuration file
+must be readable by every user (`chmod 644`). It holds no secrets.
 
 Run one backend per database.
 
@@ -33,11 +38,11 @@ Run one backend per database.
 
 The annotated example [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml) shows every section.
 
-- A change applies after a restart: `docker compose -f ops/compose.yaml restart backend`.
+- A change applies after a restart: `docker compose restart backend` in `ops/`.
 - A misspelled field, an impossible value (cron, port range, duration), a repeated id or a token whose
   `${VARIABLE}` is not set stops the start with a message that names the problem.
 - The key of an entry is its permanent id. Renaming it starts a new history.
-- Secrets never belong in the file: write `${NAME}` and set `NAME` in the environment.
+- Secrets never belong in the file: write `${NAME}` and set `NAME` in `ops/.env`.
 
 ## What is checked
 
@@ -137,7 +142,9 @@ alerts for its own checks; do not check the same target from both.
 To try it on one machine:
 
 ```sh
-OFFICE_TOKEN=any-long-random-text docker compose -f examples/two-instances/compose.yaml up -d --build
+cp examples/two-instances/.env.example examples/two-instances/.env
+cp examples/two-instances/db.env.example examples/two-instances/db.env
+docker compose -f examples/two-instances/compose.yaml up -d --build
 ```
 
 The hub is at <http://localhost:8080>, the office at <http://localhost:8081>.
@@ -166,7 +173,7 @@ make          # list the commands
 make check    # backend and frontend: formatting, static checks, tests, build
 make fast     # only the sides changed since origin/main (BASE=... for another)
 make format   # rewrite the sources with the formatters
-make up       # build and start the app (needs POSTGRES_PASSWORD), then `make logs`, `make down`
+make up       # build and start the app (creates the env files if missing), then `make logs`, `make down`
 make dev      # page with hot reload on http://localhost:5173, against the app of `make up`
 make run S=java A="test -pl backend"   # Maven, or pnpm with S=node, in a container
 ```

@@ -10,7 +10,10 @@ spring:
   threads:
     virtual:
       enabled: true
-  # The operator supplies SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
+  # The operator supplies SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and the password, which has
+  # the name the PostgreSQL image reads, so one line of ops/.env serves both.
+  datasource:
+    password: ${POSTGRES_PASSWORD:}
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
   mvc:

@@ -1,16 +1,30 @@
 # One instance: PostgreSQL, backend and the status page.
-#   POSTGRES_PASSWORD=... docker compose -f ops/compose.yaml up -d --build
-# Without --build the released images are used; WHATSUPDOC_VERSION picks one, by default the newest.
-# WHATSUPDOC_CONFIG_FILE picks the configuration file, WHATSUPDOC_PORT the port of the page.
+# Secrets live in ops/db.env and ops/.env (see the .example files). Your own port, version or
+# configuration file go to ops/compose.override.yaml (ops/compose.override.yaml.example), which compose
+# reads by itself here:
+#   cd ops && docker compose up -d --build
+# Without --build the released images are used.
 name: whatsupdoc
+
+# No service needs a capability or writes outside its volume and tmpfs.
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges=true]
+
 services:
   db:
-    image: postgres:17-alpine
-    restart: unless-stopped
+    <<: *hardened
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    user: "70:70"
+    env_file: [db.env]
     environment:
       POSTGRES_DB: whatsupdoc
       POSTGRES_USER: whatsupdoc
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:
@@ -19,38 +33,42 @@ services:
       retries: 12
 
   backend:
-    image: ghcr.io/caffeinatedpinguin/whatsupdoc-backend:${WHATSUPDOC_VERSION:-stable}
+    <<: *hardened
+    image: ghcr.io/caffeinatedpinguin/whatsupdoc-backend:stable
     build:
       context: ..
       dockerfile: ops/app/backend.Dockerfile
-    restart: unless-stopped
-    # Tokens named in the configuration file as ${NAME}; the file is optional.
-    env_file:
-      - path: ${WHATSUPDOC_ENV_FILE:-secrets.env}
-        required: false
+    # The database password and the tokens the configuration file names.
+    env_file: [.env, db.env]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/whatsupdoc
       SPRING_DATASOURCE_USERNAME: whatsupdoc
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    tmpfs:
+      - /tmp
     volumes:
-      - ${WHATSUPDOC_CONFIG_FILE:-../examples/whatsupdoc.yaml}:/config/whatsupdoc.yaml:ro
+      - ../examples/whatsupdoc.yaml:/config/whatsupdoc.yaml:ro
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
-      interval: 10s
+      test: ["CMD", "java", "-Xmx16m", "-XX:TieredStopAtLevel=1", "-cp", "/app", "Health"]
+      interval: 15s
+      timeout: 5s
       retries: 6
       start_period: 30s
 
   frontend:
-    image: ghcr.io/caffeinatedpinguin/whatsupdoc-frontend:${WHATSUPDOC_VERSION:-stable}
+    <<: *hardened
+    image: ghcr.io/caffeinatedpinguin/whatsupdoc-frontend:stable
     build:
       context: ..
       dockerfile: ops/app/frontend.Dockerfile
-    restart: unless-stopped
+    tmpfs:
+      - /tmp
+      # The start script writes the nginx configuration from the template.
+      - /etc/nginx/conf.d:uid=101,gid=101
     ports:
-      - "${WHATSUPDOC_PORT:-8080}:8080"
+      - "8080:8080"
     depends_on:
       backend:
         condition: service_healthy

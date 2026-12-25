@@ -1,5 +1,5 @@
 # The whole configuration of one instance. Keep it in git; a change applies after a restart.
-# Secrets are written as ${NAME} and come from the environment (ops/secrets.env).
+# Secrets are written as ${NAME} and come from the environment (ops/.env).
 # The key of every entry is its permanent id: a-z, 0-9 and '-'. Renaming it starts a new history.
 whatsupdoc:
   title: Dom
