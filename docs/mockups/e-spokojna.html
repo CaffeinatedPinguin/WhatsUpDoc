@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E: spokojna lista, problemy na górze</title>
+<style>
+  :root { --page:#FBFBFC; --heading:#1C1C23; --body:#3D3D48; --muted:#62626F; --line:#E3E3E9;
+    --ok:#059669; --warn:#CC6F05; --bad:#E11D48; --off:#94A3B8; --work:#2563EB; }
+  :root[data-theme=dark] { --page:#121316; --heading:#EDEDF1; --body:#C6C6CE; --muted:#93939F; --line:#2D2D34;
+    --ok:#10B981; --warn:#F59E0B; --bad:#F43F5E; --off:#64748B; --work:#3B82F6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,sans-serif; background:var(--page); color:var(--body); }
+  main { max-width:680px; margin:0 auto; padding:32px 20px 64px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--muted); font-size:13px; }
+  button { font:inherit; font-size:13px; color:var(--muted); background:none; border:0; min-height:44px; min-width:44px; cursor:pointer; text-decoration:underline; }
+  h1 { font-size:34px; line-height:1.15; letter-spacing:-.02em; color:var(--heading); margin:28px 0 8px; }
+  h1 em { font-style:normal; color:var(--bad); }
+  .lead { color:var(--muted); margin:0 0 32px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); margin:40px 0 4px; border-bottom:1px solid var(--heading); padding-bottom:6px; }
+  .now { list-style:none; margin:0; padding:0; }
+  .now li { padding:16px 0 16px 18px; border-left:3px solid var(--bad); margin-top:14px; }
+  .now li.WARN { border-color:var(--warn); } .now li.MAINT { border-color:var(--work); }
+  .now strong { color:var(--heading); font-size:18px; }
+  .now .when { color:var(--muted); font-size:13px; margin-left:8px; white-space:nowrap; }
+  .now p { margin:4px 0 0; overflow-wrap:anywhere; }
+  details { border-bottom:1px solid var(--line); }
+  summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:12px; min-height:52px; }
+  summary::-webkit-details-marker { display:none; }
+  .dot { width:10px; height:10px; border-radius:50%; flex:none; background:var(--ok); }
+  .WARN .dot { background:var(--warn); border-radius:2px; transform:rotate(45deg); } .DOWN .dot { background:var(--bad); border-radius:2px; }
+  .MAINT .dot { background:var(--work); } .UNKNOWN .dot { background:none; border:2px solid var(--off); }
+  .name { color:var(--heading); min-width:0; overflow-wrap:anywhere; }
+  .lead-line { flex:1; border-bottom:1px dotted var(--line); min-width:12px; }
+  .word { font-size:14px; color:var(--muted); white-space:nowrap; }
+  .DOWN .word { color:var(--bad); font-weight:600; } .WARN .word { color:var(--warn); font-weight:600; } .MAINT .word { color:var(--work); }
+  .detail { padding:0 0 18px 22px; font-size:14px; }
+  .line { display:flex; height:6px; border-radius:3px; overflow:hidden; background:var(--line); margin:4px 0 6px; }
+  .line i { flex:1; background:var(--ok); } .line i.w { background:var(--warn); } .line i.d { background:var(--bad); } .line i.n { background:none; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:2px 16px; margin:8px 0 0; }
+  .facts dt { color:var(--muted); } .facts dd { margin:0; overflow-wrap:anywhere; }
+  footer { margin-top:40px; font-size:13px; color:var(--muted); }
+  @media (max-width:420px) { h1 { font-size:28px; } .lead-line { display:none; } .word { margin-left:auto; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><span>Dom · 25.12, 21:40</span><button id="theme" title="Przełącz jasny i ciemny motyw">motyw</button></div>
+  <h1><em>Dwie rzeczy nie działają.</em><br>Reszta w porządku.</h1>
+  <p class="lead">9 sprawdzanych rzeczy, odświeżanie co 30 sekund.</p>
+  <ul class="now">
+    <li class="DOWN"><strong>Raport</strong><span class="when">od 04:00, prawie 18 godz.</span><p>Nie udało się połączyć z serwerem raportów: connection refused (10.0.0.5:5432) po trzech próbach.</p></li>
+    <li class="DOWN"><strong>NAS</strong><span class="when">od 19:12, 2 godz. 28 min</span><p>Zamknięte porty: 8006-8007.</p></li>
+    <li class="WARN"><strong>Sklep</strong><span class="when">działa</span><p>Certyfikat wygasa za 9 dni.</p></li>
+    <li class="MAINT"><strong>Router</strong><span class="when">planowane prace</span><p>Do 22:00. Powiadomienia wstrzymane.</p></li>
+  </ul>
+  <div id="list"></div>
+  <footer>Procent to dostępność z 90 dni. Dotknij nazwy, żeby zobaczyć historię i szczegóły.</footer>
+</main>
+<script>
+const data = [
+  ['Strony', [['Blog','https://example.org','UP','184 ms','99,98%'],['Sklep','https://shop.example.org','WARN','320 ms','99,70%'],['API','https://api.example.org/health','UP','42 ms','100%']]],
+  ['Zadania', [['Backup','codziennie 03:00','UP','trwał 12 min','100%'],['Raport','codziennie 04:00','DOWN','—','96,66%']]],
+  ['Serwery', [['NAS','192.168.1.10 · porty 22, 8000-8010','DOWN','3 ms','97,40%'],['Router','10.0.0.1 · port 443','MAINT','—','99,90%']]],
+  ['Biuro, dane sprzed 20 s', [['Intranet','http://intranet.local','UP','41 ms','99,99%'],['Drukarka','10.1.0.20 · port 9100','UNKNOWN','—','—']]] ];
+const word = { UP:a=>a, WARN:a=>'uwaga · '+a, DOWN:a=>'awaria · '+a, MAINT:()=>'prace', UNKNOWN:()=>'brak danych' };
+const line = state => Array.from({length:90},(_,i)=>{
+  let c = state==='UNKNOWN'||i<6 ? 'n' : i%37===5 ? 'd' : i%23===7 ? 'w' : '';
+  if (i===89) c = state==='DOWN'?'d':state==='WARN'?'w':state==='UNKNOWN'?'n':'';
+  return `<i class="${c}" title="${89-i} dni temu"></i>`; }).join('');
+document.getElementById('list').innerHTML = data.map(([g,checks]) => `<h2>${g}</h2>${checks.map(([name,target,state,time,avail]) => `<details class="${state}">
+  <summary><span class="dot" title="${word[state](avail)}"></span><span class="name">${name}</span><span class="lead-line"></span><span class="word">${word[state](avail)}</span></summary>
+  <div class="detail"><div class="line">${line(state)}</div>
+    <dl class="facts"><dt>Adres</dt><dd>${target}</dd><dt>Ostatnio</dt><dd>21:39:58</dd><dt>Odpowiedź</dt><dd>${time}</dd></dl></div></details>`).join('')}`).join('');
+const root = document.documentElement;
+if (matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
+document.getElementById('theme').onclick = () => { root.dataset.theme = root.dataset.theme==='dark' ? 'light' : 'dark'; };
+</script>
+</body>
+</html>

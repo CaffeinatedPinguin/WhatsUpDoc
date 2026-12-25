@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <property name="instant" value="timestamp with time zone"/>
+
+  <changeSet id="0001-results" author="whatsupdoc">
+    <createTable tableName="check_state">
+      <column name="id" type="varchar(160)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="source" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="check_id" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="status" type="varchar(16)"><constraints nullable="false"/></column>
+      <column name="since" type="${instant}"><constraints nullable="false"/></column>
+      <column name="checked_at" type="${instant}"><constraints nullable="false"/></column>
+      <column name="duration_ms" type="bigint"/>
+      <column name="message" type="varchar(1000)"/>
+      <column name="failures" type="int"><constraints nullable="false"/></column>
+      <column name="version" type="bigint"><constraints nullable="false"/></column>
+    </createTable>
+
+    <createTable tableName="check_result">
+      <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="source" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="check_id" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="observed_at" type="${instant}"><constraints nullable="false"/></column>
+      <column name="status" type="varchar(16)"><constraints nullable="false"/></column>
+      <column name="duration_ms" type="bigint"/>
+      <column name="message" type="varchar(1000)"/>
+      <column name="maintenance" type="boolean"><constraints nullable="false"/></column>
+      <column name="pushed" type="boolean"><constraints nullable="false"/></column>
+    </createTable>
+    <createIndex tableName="check_result" indexName="check_result_by_check">
+      <column name="source"/>
+      <column name="check_id"/>
+      <column name="observed_at"/>
+    </createIndex>
+    <createIndex tableName="check_result" indexName="check_result_by_time">
+      <column name="observed_at"/>
+    </createIndex>
+    <createIndex tableName="check_result" indexName="check_result_to_push">
+      <column name="pushed"/>
+      <column name="source"/>
+      <column name="observed_at"/>
+    </createIndex>
+
+    <createTable tableName="result_summary">
+      <column name="id" type="varchar(176)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="source" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="check_id" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="granularity" type="varchar(8)"><constraints nullable="false"/></column>
+      <column name="bucket_start" type="${instant}"><constraints nullable="false"/></column>
+      <column name="up_count" type="int"><constraints nullable="false"/></column>
+      <column name="warn_count" type="int"><constraints nullable="false"/></column>
+      <column name="down_count" type="int"><constraints nullable="false"/></column>
+      <column name="version" type="bigint"><constraints nullable="false"/></column>
+    </createTable>
+    <createIndex tableName="result_summary" indexName="result_summary_by_time">
+      <column name="granularity"/>
+      <column name="bucket_start"/>
+    </createIndex>
+
+    <createTable tableName="pause">
+      <column name="id" type="varchar(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="ends_at" type="${instant}"/>
+      <column name="version" type="bigint"><constraints nullable="false"/></column>
+    </createTable>
+  </changeSet>
+
+  <changeSet id="0001-heartbeats" author="whatsupdoc">
+    <createTable tableName="heartbeat_run">
+      <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="check_id" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="created_at" type="${instant}"><constraints nullable="false"/></column>
+      <column name="received_at" type="${instant}"/>
+      <column name="finished_at" type="${instant}"/>
+      <column name="due_at" type="${instant}"/>
+      <column name="started" type="boolean"><constraints nullable="false"/></column>
+      <column name="outcome" type="varchar(16)"/>
+      <column name="message" type="varchar(1000)"/>
+    </createTable>
+    <createIndex tableName="heartbeat_run" indexName="heartbeat_run_by_check">
+      <column name="check_id"/>
+      <column name="created_at"/>
+    </createIndex>
+  </changeSet>
+
+  <changeSet id="0001-notifications" author="whatsupdoc">
+    <createTable tableName="alert_state">
+      <column name="id" type="varchar(160)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="status" type="varchar(16)"><constraints nullable="false"/></column>
+      <column name="version" type="bigint"><constraints nullable="false"/></column>
+    </createTable>
+    <createTable tableName="notification">
+      <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="channel" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="title" type="varchar(250)"><constraints nullable="false"/></column>
+      <column name="body" type="varchar(1024)"><constraints nullable="false"/></column>
+      <column name="created_at" type="${instant}"><constraints nullable="false"/></column>
+      <column name="next_attempt_at" type="${instant}"><constraints nullable="false"/></column>
+      <column name="attempts" type="int"><constraints nullable="false"/></column>
+      <column name="state" type="varchar(16)"><constraints nullable="false"/></column>
+    </createTable>
+    <createIndex tableName="notification" indexName="notification_due">
+      <column name="state"/>
+      <column name="next_attempt_at"/>
+    </createIndex>
+  </changeSet>
+
+  <changeSet id="0001-sync" author="whatsupdoc">
+    <createTable tableName="remote_check">
+      <column name="id" type="varchar(160)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="source" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="check_id" type="varchar(64)"><constraints nullable="false"/></column>
+      <column name="kind" type="varchar(16)"><constraints nullable="false"/></column>
+      <column name="name" type="varchar(200)"><constraints nullable="false"/></column>
+      <column name="group_name" type="varchar(200)"><constraints nullable="false"/></column>
+      <column name="target" type="varchar(2000)"><constraints nullable="false"/></column>
+      <column name="version" type="bigint"><constraints nullable="false"/></column>
+    </createTable>
+    <createTable tableName="source_seen">
+      <column name="id" type="varchar(64)"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="seen_at" type="${instant}"><constraints nullable="false"/></column>
+      <column name="version" type="bigint"><constraints nullable="false"/></column>
+    </createTable>
+  </changeSet>
+</databaseChangeLog>

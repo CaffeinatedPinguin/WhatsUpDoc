@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D: lista z ostatnimi sprawdzeniami</title>
+<style>
+  :root { --page:#F6F6F8; --surface:#fff; --subtle:#F1F1F4; --heading:#1C1C23; --body:#3D3D48; --muted:#62626F; --line:#E3E3E9;
+    --ok:#059669; --okbg:#DCFCE7; --okt:#166534; --warn:#CC6F05; --warnbg:#FEF3C7; --warnt:#854D0E; --bad:#E11D48; --badbg:#FEE2E2; --badt:#991B1B;
+    --off:#64748B; --offbg:#E2E8F0; --offt:#334155; --work:#2563EB; --workbg:#DBEAFE; --workt:#1E40AF; }
+  :root[data-theme=dark] { --page:#121316; --surface:#1B1B1F; --subtle:#232328; --heading:#EDEDF1; --body:#C6C6CE; --muted:#93939F; --line:#2D2D34;
+    --ok:#10B981; --okbg:#12342a; --okt:#86EFAC; --warn:#F59E0B; --warnbg:#3b2d14; --warnt:#FCD34D; --bad:#F43F5E; --badbg:#3d1c26; --badt:#FCA5A5;
+    --off:#94A3B8; --offbg:#2b3038; --offt:#CBD5E1; --work:#3B82F6; --workbg:#1a2a44; --workt:#93C5FD; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,sans-serif; background:var(--page); color:var(--body); }
+  main { max-width:900px; margin:0 auto; padding:24px 12px 48px; }
+  header { display:flex; gap:12px; align-items:center; margin-bottom:16px; }
+  h1 { margin:0; font-size:24px; color:var(--heading); margin-right:auto; }
+  button { font:inherit; color:var(--body); background:var(--surface); border:1px solid var(--line); border-radius:999px; min-height:44px; padding:0 16px; cursor:pointer; }
+  .banner { display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:14px; background:var(--badbg); color:var(--badt); margin-bottom:24px; }
+  .banner b { font-size:18px; display:block; }
+  h2 { font-size:15px; color:var(--heading); margin:24px 4px 8px; }
+  h2 small { color:var(--muted); font-weight:400; margin-left:6px; }
+  details { background:var(--surface); border:1px solid var(--line); border-radius:14px; margin-bottom:8px; }
+  summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:88px minmax(0,1fr) auto; gap:4px 14px; align-items:center; padding:12px 14px; min-height:64px; }
+  summary::-webkit-details-marker { display:none; }
+  .pill { justify-self:stretch; text-align:center; border-radius:999px; padding:4px 0; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; }
+  .UP .pill { background:var(--okbg); color:var(--okt); } .WARN .pill { background:var(--warnbg); color:var(--warnt); }
+  .DOWN .pill { background:var(--badbg); color:var(--badt); } .UNKNOWN .pill { background:var(--offbg); color:var(--offt); }
+  .MAINT .pill { background:var(--workbg); color:var(--workt); }
+  .who { min-width:0; overflow-wrap:anywhere; }
+  .name { color:var(--heading); font-weight:600; }
+  .target { display:block; color:var(--muted); font-size:12px; }
+  .beats { display:flex; gap:3px; align-items:center; height:30px; }
+  .beats i { width:6px; height:28px; border-radius:3px; background:var(--ok); }
+  .beats i.w { background:var(--warn); } .beats i.d { background:var(--bad); } .beats i.m { background:var(--work); }
+  .beats i.n { height:6px; background:var(--line); }
+  .msg { grid-column:2 / -1; font-size:13px; overflow-wrap:anywhere; }
+  .DOWN .msg { color:var(--badt); } .WARN .msg { color:var(--warnt); } .MAINT .msg { color:var(--workt); }
+  .detail { border-top:1px solid var(--line); padding:12px 14px 14px; font-size:13px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .cards div { background:var(--subtle); border-radius:10px; padding:8px 10px; }
+  .cards span { display:block; color:var(--muted); font-size:11px; }
+  .cards b { color:var(--heading); font-size:15px; }
+  svg.chart { width:100%; height:90px; display:block; }
+  .axis { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; }
+  @media (max-width:640px) {
+    summary { grid-template-columns:72px minmax(0,1fr); }
+    .beats { grid-column:1 / -1; justify-content:space-between; gap:2px; }
+    .beats i { width:auto; flex:1; }
+    .beats i:nth-child(-n+10) { display:none; }
+    .msg { grid-column:1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Dom</h1><button id="theme" title="Przełącz jasny i ciemny motyw">Motyw</button></header>
+  <div class="banner"><svg width="32" height="32" viewBox="0 0 20 20" role="img" aria-label="Awaria"><title>Awaria</title><path d="M6 2h8l4 4v8l-4 4H6l-4-4V6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l6 6m0-6l-6 6" stroke="currentColor" stroke-width="2"/></svg>
+    <span><b>2 rzeczy nie działają</b>Raport od 04:00, NAS od 19:12. 1 ostrzeżenie, 1 w pracach. Aktualizacja 21:40.</span></div>
+  <div id="list"></div>
+</main>
+<script>
+const data = [
+  ['Strony', [
+    ['Blog','https://example.org','UP','184 ms','99,98%',''],
+    ['Sklep','https://shop.example.org','WARN','320 ms','99,70%','Uwaga: certyfikat wygasa za 9 dni'],
+    ['API','https://api.example.org/health','UP','42 ms','100%',''] ]],
+  ['Zadania', [
+    ['Backup','codziennie 03:00','UP','12 min','100%',''],
+    ['Raport','codziennie 04:00','DOWN','—','96,66%','Awaria: nie udało się połączyć z serwerem raportów, connection refused (10.0.0.5:5432)'] ]],
+  ['Serwery', [
+    ['NAS','192.168.1.10 · porty 22, 8000-8010','DOWN','3 ms','97,40%','Awaria: zamknięte porty 8006-8007'],
+    ['Router','10.0.0.1 · port 443','MAINT','—','99,90%','Prace do 22:00'] ]],
+  ['Biuro|instancja zdalna, dane sprzed 20 s', [
+    ['Intranet','http://intranet.local','UP','41 ms','99,99%',''],
+    ['Drukarka','10.1.0.20 · port 9100','UNKNOWN','—','—','Brak danych: jeszcze nie sprawdzono'] ]] ];
+const beats = state => Array.from({length:40},(_,i)=>{
+  let c = i===7 ? 'w' : i===19 ? 'd' : '';
+  if (state==='DOWN' && i>33) c='d'; if (state==='WARN' && i>30) c='w'; if (state==='MAINT' && i>35) c='m';
+  if (state==='UNKNOWN') c='n'; if (state==='UP' && i<3) c='n';
+  return `<i class="${c}" title="${(39-i)*5} min temu"></i>`; }).join('');
+const chart = () => `<svg class="chart" viewBox="0 0 590 90" preserveAspectRatio="none"><title>Czas odpowiedzi</title>
+  <path fill="var(--work)" fill-opacity=".12" stroke="var(--work)" stroke-width="1.5" d="M0,90 ${Array.from({length:60},(_,i)=>`L${i*10},${(55-18*Math.sin(i/5)-(i%11)*2).toFixed(1)}`).join(' ')} L590,90"/></svg>`;
+document.getElementById('list').innerHTML = data.map(([g,checks]) => { const [title,note] = g.split('|'); return `<h2>${title}${note?`<small>${note}</small>`:''}</h2>${
+  checks.map(([name,target,state,time,avail,msg]) => `<details class="${state}">
+    <summary><span class="pill" title="Dostępność, 90 dni">${avail}</span>
+      <span class="who"><span class="name">${name}</span><span class="target">${target}</span></span>
+      <span class="beats">${beats(state)}</span>${msg?`<span class="msg">${msg}</span>`:''}</summary>
+    <div class="detail"><div class="cards"><div><span>Teraz</span><b>${time}</b></div><div><span>Średnio 24 h</span><b>${time==='—'?'—':'191 ms'}</b></div><div><span>90 dni</span><b>${avail}</b></div></div>
+      ${chart()}<div class="axis"><span>24 h temu</span><span>teraz</span></div></div></details>`).join('')}`; }).join('');
+const root = document.documentElement;
+if (matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
+document.getElementById('theme').onclick = () => { root.dataset.theme = root.dataset.theme==='dark' ? 'light' : 'dark'; };
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# An instance in another network: it checks what only it can reach and sends the statuses to the hub.
+whatsupdoc:
+  title: Biuro
+  zone: Europe/Warsaw
+  ports:
+    database:
+      name: Baza
+      group: Biuro
+      host: office-db
+      ports: ["5432"]
+      every: 60s
+  push:
+    url: http://hub-backend:8080
+    token: ${OFFICE_TOKEN}
+    every: 60s

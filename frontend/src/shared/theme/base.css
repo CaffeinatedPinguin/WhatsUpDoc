@@ -1,0 +1,107 @@
+@import '@mantine/core/styles.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--app-font-sans);
+  font-size: var(--app-type-body-size);
+  line-height: var(--app-type-body-line);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+a,
+input,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Focus: 2 px of accent with offset, ≥ 3:1 on all backgrounds in both schemes. */
+:focus-visible {
+  outline: 2px solid var(--app-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.mantine-focus-auto:focus-visible,
+.mantine-focus-always:focus {
+  outline-color: var(--app-color-focus-ring);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--app-color-accent) 28%, transparent);
+}
+
+/* Numbers: times, percentages and counters do not jump on live updates. */
+.app-num,
+time,
+td,
+.mantine-Badge-root {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Technical data: URLs, DNS records, payloads, snippets. */
+.app-mono,
+code,
+kbd,
+pre {
+  font-family: var(--app-font-mono);
+  font-size: var(--app-type-mono-size);
+  line-height: var(--app-type-mono-line);
+}
+
+i {
+  font-style: normal;
+}
+
+.tabler-icon {
+  stroke-width: 2;
+}
+
+/* Mobile and touch: every control ≥ 44 px (WCAG 2.5.8 with margin). SegmentedControl sizes its
+   height with its own --sc-* variables, so the label is raised. */
+@media (max-width: 63.99em), (pointer: coarse) {
+  .mantine-SegmentedControl-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--app-size-control-touch);
+    min-width: var(--app-size-control-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Windows high-contrast mode: backgrounds disappear, so a state needs an outline. */
+@media (forced-colors: active) {
+  .mantine-Badge-root {
+    border: 1px solid CanvasText;
+  }
+}

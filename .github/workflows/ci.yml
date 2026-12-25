@@ -1,0 +1,109 @@
+# Thin caller for the shared workflows in CaffeinatedPinguin/templates, pinned to one SHA.
+# The ruleset on main waits for the one check "ci-required".
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited = PR title changed
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# A new push to a pull request cancels its previous run; a push to main is never cancelled.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    permissions:
+      contents: read
+    uses: CaffeinatedPinguin/templates/.github/workflows/changes.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    with:
+      groups: |
+        backend: backend/* api/* pom.xml mvnw mvnw.cmd .mvn/* config/* lombok.config
+        frontend: frontend/* api/*
+        stack: ops/app/* ops/compose.yaml examples/* .dockerignore .github/workflows/ci.yml
+
+  backend:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.groups), 'backend')
+    permissions:
+      contents: read
+    uses: CaffeinatedPinguin/templates/.github/workflows/maven-ci.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    with:
+      check-release-tag: false
+      artifact-name: ""
+
+  frontend:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.groups), 'frontend')
+    permissions:
+      contents: read
+    uses: CaffeinatedPinguin/templates/.github/workflows/node-ci.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    with:
+      working-directory: frontend
+      scripts: format:check lint typecheck test build
+      artifact-name: ""
+      check-release-tag: false
+
+  # Builds both images and starts them with a database: the page and the API have to answer.
+  # Everything that goes into an image can break it, so the code groups count too.
+  stack:
+    needs: changes
+    if: >-
+      contains(fromJSON(needs.changes.outputs.groups), 'stack')
+      || contains(fromJSON(needs.changes.outputs.groups), 'backend')
+      || contains(fromJSON(needs.changes.outputs.groups), 'frontend')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      POSTGRES_PASSWORD: ci-only
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the stack
+        run: docker compose -f ops/compose.yaml up -d --build --wait
+      - name: Smoke test
+        run: |
+          curl -fsS --retry 10 --retry-all-errors http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/api/status
+          curl -fsS http://localhost:8080/ > /dev/null
+      - name: Logs
+        if: failure()
+        run: docker compose -f ops/compose.yaml logs
+
+  conventions:
+    if: github.event_name == 'pull_request'
+    permissions: {}
+    uses: CaffeinatedPinguin/templates/.github/workflows/conventions.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: CaffeinatedPinguin/templates/.github/workflows/dependency-review.yml@a69893e7e66de1704d65312252ae3ed77d1b066c
+    with:
+      fail-on-severity: high
+
+  # The baseline required check: passes when every needed job is green or skipped.
+  ci-required:
+    if: always()
+    needs: [changes, backend, frontend, stack, conventions, dependency-review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions: {}
+    steps:
+      - name: All jobs green
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for r in $RESULTS; do
+            [[ "$r" == success || "$r" == skipped ]] || { echo "::error::job result: $r"; exit 1; }
+          done

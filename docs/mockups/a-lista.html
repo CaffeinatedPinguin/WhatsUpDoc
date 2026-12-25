@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wariant A: lista z historią</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f7f7f8; --card:#fff; --text:#1c1c23; --muted:#6b6b76; --line:#e4e4e9;
+    --up:#1f9d61; --warn:#c98a00; --down:#d64545; --unknown:#9a9aa5; --maint:#4a6cd4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131318; --card:#1c1c23; --text:#eeeef2; --muted:#9a9aa5; --line:#2c2c36; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sum { display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:8px; background:var(--card);
+    border:1px solid var(--line); border-left:5px solid var(--down); margin:16px 0 24px; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:24px 0 8px; }
+  .group { background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  details { border-top:1px solid var(--line); } details:first-child { border-top:0; }
+  summary { list-style:none; cursor:pointer; padding:12px 16px; min-height:44px; }
+  summary::-webkit-details-marker { display:none; }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .name { font-weight:600; } .meta { color:var(--muted); font-size:12px; }
+  .state { font-weight:600; font-size:13px; }
+  .UP { color:var(--up); } .WARN { color:var(--warn); } .DOWN { color:var(--down); }
+  .UNKNOWN { color:var(--unknown); } .MAINT { color:var(--maint); }
+  .bars { display:flex; gap:2px; margin-top:8px; height:24px; }
+  .bars i { flex:1; border-radius:1px; background:var(--up); }
+  .bars i.WARN { background:var(--warn); } .bars i.DOWN { background:var(--down); }
+  .bars i.UNKNOWN { background:var(--line); }
+  .detail { padding:0 16px 16px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+  td { padding:4px 0; border-top:1px solid var(--line); }
+  svg { width:100%; height:80px; display:block; }
+  @media (max-width:560px) { .bars i:nth-child(-n+60) { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dom — status</h1>
+  <div class="meta">Aktualizacja: 25.12, 20:41 · odświeżanie co 30 s</div>
+  <div class="sum"><span class="DOWN">✖</span> 1 awaria · 1 ostrzeżenie · 5 działa</div>
+  <div id="root"></div>
+</main>
+<script>
+const data = [
+  ['Strony', [
+    ['Blog', 'https://example.org', 'UP', '184 ms', '99,98%', ''],
+    ['Sklep', 'https://shop.example.org', 'WARN', '320 ms', '99,70%', 'Certyfikat wygasa za 9 dni'] ]],
+  ['Dom', [
+    ['NAS', '192.168.1.10 · porty 22, 8000-8010', 'DOWN', '—', '97,40%', 'Zamknięte porty: 8006, 8007'],
+    ['Backup', 'heartbeat · codziennie 03:00', 'UP', 'trwał 12 min', '100%', ''] ]],
+  ['Biuro (instancja zdalna)', [
+    ['Intranet', 'http://intranet.local', 'UP', '41 ms', '99,99%', ''],
+    ['Router', '10.0.0.1 · porty 443', 'MAINT', '—', '99,90%', 'Prace do 04:00'] ]]
+];
+const labels = { UP:'● działa', WARN:'▲ uwaga', DOWN:'✖ awaria', UNKNOWN:'? brak danych', MAINT:'◆ prace' };
+function bars(state) {
+  return Array.from({length:90}, (_, i) => {
+    let s = (i % 37 === 5) ? 'DOWN' : (i % 23 === 7) ? 'WARN' : (i < 6 ? 'UNKNOWN' : '');
+    if (i === 89) s = state === 'MAINT' ? '' : state === 'UP' ? '' : state;
+    return `<i class="${s}" title="${90-i} dni temu"></i>`;
+  }).join('');
+}
+function chart() {
+  const pts = Array.from({length:60}, (_, i) => `${i*10},${60 - 20*Math.sin(i/5) - (i%11)*2}`).join(' ');
+  return `<svg viewBox="0 0 590 80" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--maint)" stroke-width="1.5"/></svg>`;
+}
+document.getElementById('root').innerHTML = data.map(([group, checks]) => `<h2>${group}</h2><div class="group">${
+  checks.map(([name, target, state, time, avail, msg]) => `<details ${state==='DOWN'?'open':''}>
+    <summary><div class="row"><span><span class="name">${name}</span> <span class="meta">${target}</span></span>
+      <span class="state ${state}" title="Stan checka">${labels[state]}</span></div>
+      <div class="bars">${bars(state)}</div>
+      <div class="row meta"><span>90 dni · ${avail}</span><span>${msg || time}</span></div></summary>
+    <div class="detail"><div class="meta">Czas odpowiedzi, ostatnie 100 sprawdzeń</div>${chart()}
+      <table><tr><td>20:40:11</td><td class="${state}">${labels[state]}</td><td>${msg || 'OK'}</td><td>${time}</td></tr>
+      <tr><td>20:35:11</td><td class="UP">${labels.UP}</td><td>OK</td><td>190 ms</td></tr></table></div>
+  </details>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>
