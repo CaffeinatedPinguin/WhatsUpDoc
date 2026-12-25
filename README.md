@@ -22,6 +22,10 @@ The page is at <http://localhost:8080> and shows the checks of
 | `WHATSUPDOC_CONFIG_FILE` | your configuration file (absolute path, or relative to `ops/`) |
 | `WHATSUPDOC_ENV_FILE` | file with the tokens the configuration refers to, by default `ops/secrets.env` |
 | `WHATSUPDOC_PORT` | port of the page, `8080` |
+| `WHATSUPDOC_VERSION` | released version to run, `stable` by default |
+
+The command above builds from the sources. After the first release the published images run without a
+build: `docker compose -f ops/compose.yaml pull`, then `up -d --no-build`.
 
 Run one backend per database.
 
@@ -137,6 +141,13 @@ OFFICE_TOKEN=any-long-random-text docker compose -f examples/two-instances/compo
 ```
 
 The hub is at <http://localhost:8080>, the office at <http://localhost:8081>.
+
+## Releases
+
+Set the new version in `pom.xml`, `backend/pom.xml` and `frontend/package.json`, merge, and push the
+tag `vX.Y.Z` of that commit on `main`. CI then checks everything again, publishes
+`whatsupdoc-backend` and `whatsupdoc-frontend` to GHCR and creates the GitHub release. A published
+release cannot be changed.
 
 ## Before you expose it
 
