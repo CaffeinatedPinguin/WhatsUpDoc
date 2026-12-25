@@ -12,5 +12,5 @@ data/
 .project
 .settings/
 
-# Tokens of a local compose run.
-ops/secrets.env
+# Secrets and settings of a local compose run; ops/.env.example is the template.
+.env

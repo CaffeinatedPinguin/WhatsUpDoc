@@ -20,5 +20,10 @@ fi
 # Relative paths only: Git Bash must not rewrite the paths meant for the container.
 cd "$(dirname "$0")/../.."
 export MSYS_NO_PATHCONV=1
-exec docker compose -f ops/dev/compose.yaml run "${options[@]}" "$service" \
+# The dev server finds the app on the port set in ops/.env.
+compose=(docker compose -f ops/dev/compose.yaml)
+if [ -f ops/.env ]; then
+  compose+=(--env-file ops/.env)
+fi
+exec "${compose[@]}" run "${options[@]}" "$service" \
   sh /src/ops/dev/in-container.sh "$mode" "$directory" "$@"

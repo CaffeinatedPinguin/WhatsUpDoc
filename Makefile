@@ -20,19 +20,19 @@ APP := docker compose -f ops/compose.yaml
 help: ## Show available commands.
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z]+:.*## / { printf "  %-8s %s\n", $$1, $$2 }' Makefile
 
-up: ## Build and start the app from the sources, then wait for it (needs POSTGRES_PASSWORD).
+ops/.env:
+	cp ops/.env.example ops/.env
+
+up: ops/.env ## Build and start the app from the sources, then wait for it (settings in ops/.env).
 	$(APP) up -d --build --wait --wait-timeout 180
 
-# Compose wants the password even when it starts nothing.
-down logs build: export POSTGRES_PASSWORD := $(or $(POSTGRES_PASSWORD),unused)
-
-down: ## Stop the app and keep its data.
+down: ops/.env ## Stop the app and keep its data.
 	$(APP) down
 
-logs: ## Follow the application logs.
+logs: ops/.env ## Follow the application logs.
 	$(APP) logs --tail 100 -f
 
-build: ## Build both images, or one with S=backend or S=frontend.
+build: ops/.env ## Build both images, or one with S=backend or S=frontend.
 	@case "$$S" in ''|backend|frontend) ;; *) echo 'make: S must be backend or frontend' >&2; exit 2 ;; esac
 	$(APP) build $$S
 

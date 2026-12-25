@@ -14,7 +14,7 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
   node:
-    image: node:26
+    image: node:26@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     volumes:
       - ../..:/src
       - pnpm-store:/pnpm-store
@@ -23,7 +23,7 @@ services:
       CI: "true"
   # Works on the checkout itself (dev server, formatting); its packages stay out of the checkout.
   node-mount:
-    image: node:26
+    image: node:26@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     volumes:
       - ../..:/src
       - pnpm-store:/pnpm-store

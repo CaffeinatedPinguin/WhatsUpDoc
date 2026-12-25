@@ -9,18 +9,20 @@ instances. No accounts, no login, no settings in the browser.
 ## Start
 
 ```sh
-export POSTGRES_PASSWORD=change-me
+cp ops/.env.example ops/.env   # set POSTGRES_PASSWORD
 docker compose -f ops/compose.yaml up -d --build
 ```
 
 The page is at <http://localhost:8080> and shows the checks of
 [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml).
 
+Secrets and settings live in `ops/.env`, which git ignores; [ops/.env.example](ops/.env.example) is the
+template.
+
 | Variable | Meaning |
 |---|---|
 | `POSTGRES_PASSWORD` | password of the database, required |
 | `WHATSUPDOC_CONFIG_FILE` | your configuration file (absolute path, or relative to `ops/`) |
-| `WHATSUPDOC_ENV_FILE` | file with the tokens the configuration refers to, by default `ops/secrets.env` |
 | `WHATSUPDOC_PORT` | port of the page, `8080` |
 | `WHATSUPDOC_VERSION` | released version to run, `stable` by default |
 
@@ -37,7 +39,7 @@ The annotated example [examples/whatsupdoc.yaml](examples/whatsupdoc.yaml) shows
 - A misspelled field, an impossible value (cron, port range, duration), a repeated id or a token whose
   `${VARIABLE}` is not set stops the start with a message that names the problem.
 - The key of an entry is its permanent id. Renaming it starts a new history.
-- Secrets never belong in the file: write `${NAME}` and set `NAME` in the environment.
+- Secrets never belong in the file: write `${NAME}` and set `NAME` in `ops/.env`.
 
 ## What is checked
 
@@ -166,7 +168,7 @@ make          # list the commands
 make check    # backend and frontend: formatting, static checks, tests, build
 make fast     # only the sides changed since origin/main (BASE=... for another)
 make format   # rewrite the sources with the formatters
-make up       # build and start the app (needs POSTGRES_PASSWORD), then `make logs`, `make down`
+make up       # build and start the app (creates ops/.env if missing), then `make logs`, `make down`
 make dev      # page with hot reload on http://localhost:5173, against the app of `make up`
 make run S=java A="test -pl backend"   # Maven, or pnpm with S=node, in a container
 ```
