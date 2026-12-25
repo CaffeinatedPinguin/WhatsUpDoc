@@ -1,0 +1,14 @@
+# The instance that shows everything.
+whatsupdoc:
+  title: Centrala
+  zone: Europe/Warsaw
+  http:
+    example:
+      name: example.org
+      group: Strony
+      url: https://example.org
+  sources:
+    office:
+      name: Biuro
+      token: ${OFFICE_TOKEN}
+      stale-after: 5m

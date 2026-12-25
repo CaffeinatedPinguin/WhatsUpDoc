@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+data
+docs
+**/target
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/secrets.env

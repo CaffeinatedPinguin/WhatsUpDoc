@@ -1,0 +1,31 @@
+server {
+    listen 8080;
+    server_tokens off;
+    root /usr/share/nginx/html;
+
+    # Resolved while running, so the page is served even when the backend is down.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $backend ${BACKEND_URL};
+
+    gzip on;
+    gzip_types text/css application/javascript application/json;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+
+    location /api/ {
+        proxy_pass $backend;
+        proxy_set_header Host $host;
+        # A batch of another instance: up to 500 checks and 1000 results, each with a long message.
+        client_max_body_size 16m;
+    }
+
+    location = /healthz {
+        proxy_pass $backend;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

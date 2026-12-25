@@ -1,0 +1,56 @@
+# One instance: PostgreSQL, backend and the status page.
+#   POSTGRES_PASSWORD=... docker compose -f ops/compose.yaml up -d --build
+# WHATSUPDOC_CONFIG_FILE picks the configuration file, WHATSUPDOC_PORT the port of the page.
+name: whatsupdoc
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: whatsupdoc
+      POSTGRES_USER: whatsupdoc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "whatsupdoc"]
+      interval: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ..
+      dockerfile: ops/app/backend.Dockerfile
+    restart: unless-stopped
+    # Tokens named in the configuration file as ${NAME}; the file is optional.
+    env_file:
+      - path: ${WHATSUPDOC_ENV_FILE:-secrets.env}
+        required: false
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/whatsupdoc
+      SPRING_DATASOURCE_USERNAME: whatsupdoc
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ${WHATSUPDOC_CONFIG_FILE:-../examples/whatsupdoc.yaml}:/config/whatsupdoc.yaml:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      retries: 6
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: ops/app/frontend.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WHATSUPDOC_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db:

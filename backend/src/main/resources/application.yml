@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: whatsupdoc
+  config:
+    # The whole monitoring configuration is one file kept in git; without it the start fails.
+    import: ${WHATSUPDOC_CONFIG:file:/config/whatsupdoc.yaml}
+  threads:
+    virtual:
+      enabled: true
+  # The operator supplies SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health
+      path-mapping:
+        health: healthz

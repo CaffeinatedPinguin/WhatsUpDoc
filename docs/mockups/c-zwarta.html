@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C: zwarta lista</title>
+<style>
+  :root { --page:#F6F6F8; --surface:#fff; --subtle:#F1F1F4; --heading:#1C1C23; --body:#3D3D48; --muted:#62626F; --line:#E3E3E9;
+    --ok:#059669; --warn:#CC6F05; --bad:#E11D48; --off:#64748B; --work:#2563EB; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --page:#121316; --surface:#1B1B1F; --subtle:#17171B; --heading:#EDEDF1;
+    --body:#C6C6CE; --muted:#93939F; --line:#2D2D34; --ok:#10B981; --warn:#F59E0B; --bad:#F43F5E; --off:#94A3B8; --work:#3B82F6; } }
+  :root[data-theme=dark] { --page:#121316; --surface:#1B1B1F; --subtle:#17171B; --heading:#EDEDF1; --body:#C6C6CE; --muted:#93939F;
+    --line:#2D2D34; --ok:#10B981; --warn:#F59E0B; --bad:#F43F5E; --off:#94A3B8; --work:#3B82F6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui,sans-serif; background:var(--page); color:var(--body); }
+  main { max-width:960px; margin:0 auto; padding:16px 12px 48px; }
+  header { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-bottom:12px; }
+  h1 { margin:0; font-size:18px; color:var(--heading); }
+  .stamp { color:var(--muted); font-size:12px; margin-right:auto; }
+  button { font:inherit; color:var(--body); background:var(--surface); border:1px solid var(--line); border-radius:6px; min-height:44px; padding:0 14px; cursor:pointer; }
+  button[aria-pressed=true] { border-color:var(--heading); color:var(--heading); font-weight:600; }
+  .filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .list { background:var(--surface); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .head, summary { display:grid; grid-template-columns:20px minmax(0,1fr) 140px 76px 76px; gap:12px; align-items:center; padding:0 14px; }
+  .head { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); height:32px; border-bottom:1px solid var(--line); }
+  .group { background:var(--subtle); padding:6px 14px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--line); }
+  details { border-bottom:1px solid var(--line); }
+  summary { list-style:none; cursor:pointer; min-height:46px; padding-block:6px; }
+  summary::-webkit-details-marker { display:none; }
+  summary:hover { background:var(--subtle); }
+  .name { color:var(--heading); font-weight:600; overflow-wrap:anywhere; }
+  .target { color:var(--muted); font-size:12px; font-weight:400; margin-left:6px; }
+  .msg { display:block; font-size:12px; overflow-wrap:anywhere; }
+  .num { text-align:right; font:12px ui-monospace,monospace; }
+  .spark { width:140px; height:24px; }
+  .DOWN .msg, .DOWN .state { color:var(--bad); } .WARN .msg, .WARN .state { color:var(--warn); }
+  .UP .state { color:var(--ok); } .MAINT .state, .MAINT .msg { color:var(--work); } .UNKNOWN .state, .UNKNOWN .msg { color:var(--off); }
+  .DOWN > summary { box-shadow:inset 3px 0 0 var(--bad); } .WARN > summary { box-shadow:inset 3px 0 0 var(--warn); }
+  .state svg { display:block; width:18px; height:18px; }
+  .detail { padding:4px 14px 14px 46px; font-size:13px; }
+  .days { display:flex; gap:1px; height:18px; margin:4px 0 2px; }
+  .days i { flex:1; background:var(--ok); } .days i.w { background:var(--warn); } .days i.d { background:var(--bad); } .days i.n { background:var(--line); }
+  .cap { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:10px; }
+  .log { list-style:none; margin:0; padding:0; font:12px ui-monospace,monospace; }
+  .log li { display:flex; flex-wrap:wrap; gap:4px 14px; padding:5px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  @media (max-width:640px) {
+    .head { display:none; }
+    summary { grid-template-columns:20px minmax(0,1fr) auto; }
+    .spark, .lat { display:none; }
+    .target { display:block; margin:0; }
+    .detail { padding-left:14px; }
+    .days i:nth-child(-n+60) { display:none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Dom</h1>
+    <span class="stamp">25.12, 21:40 · co 30 s</span>
+    <button id="theme" title="Przełącz jasny i ciemny motyw">Motyw</button>
+  </header>
+  <div class="filters" id="filters"></div>
+  <div class="list" id="list"></div>
+</main>
+<script>
+const icon = {
+  UP:'<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2"/>',
+  WARN:'<path d="M10 3l8 14H2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8v4m0 2v1" stroke="currentColor" stroke-width="2"/>',
+  DOWN:'<path d="M6 2h8l4 4v8l-4 4H6l-4-4V6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7l6 6m0-6l-6 6" stroke="currentColor" stroke-width="2"/>',
+  MAINT:'<path d="M13 3a4 4 0 00-4 5L3 14l3 3 6-6a4 4 0 005-5l-3 3-3-3z" fill="none" stroke="currentColor" stroke-width="2"/>',
+  UNKNOWN:'<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/>' };
+const label = { UP:'działa', WARN:'uwaga', DOWN:'awaria', MAINT:'prace', UNKNOWN:'brak danych' };
+const data = [
+  ['Strony', [
+    ['Blog','https://example.org','UP','184 ms','99,98%',''],
+    ['Sklep','https://shop.example.org','WARN','320 ms','99,70%','Certyfikat wygasa za 9 dni'],
+    ['API','https://api.example.org/health','UP','42 ms','100%',''] ]],
+  ['Zadania', [
+    ['Backup','codziennie 03:00','UP','12 min','100%',''],
+    ['Raport','codziennie 04:00','DOWN','—','96,66%','Nie udało się połączyć z serwerem raportów: connection refused (10.0.0.5:5432)'] ]],
+  ['Serwery', [
+    ['NAS','192.168.1.10 · porty 22, 8000-8010','DOWN','3 ms','97,40%','Zamknięte porty: 8006-8007'],
+    ['Router','10.0.0.1 · port 443','MAINT','—','99,90%','Prace do 22:00'] ]],
+  ['Biuro · instancja zdalna, dane sprzed 20 s', [
+    ['Intranet','http://intranet.local','UP','41 ms','99,99%',''],
+    ['Drukarka','10.1.0.20 · port 9100','UNKNOWN','—','—','Jeszcze nie sprawdzono'] ]] ];
+const spark = (state, seed) => state === 'UNKNOWN' || state === 'MAINT' ? '<span class="spark"></span>' :
+  `<svg class="spark" viewBox="0 0 140 24" preserveAspectRatio="none"><title>Czas odpowiedzi, ostatnie sprawdzenia</title><polyline fill="none" stroke="var(--muted)" stroke-width="1.2" points="${
+    Array.from({length:36},(_,i)=>`${i*4},${(14 - 5*Math.sin((i+seed)/3) - ((i*seed)%7) + (state==='DOWN'&&i>30?-8:0)).toFixed(1)}`).join(' ')}"/></svg>`;
+const days = state => Array.from({length:90},(_,i)=>{
+  let c = i<6 ? 'n' : i%37===5 ? 'd' : i%23===7 ? 'w' : '';
+  if (i===89) c = state==='DOWN'?'d':state==='WARN'?'w':state==='UP'?'':'n';
+  return `<i class="${c}" title="${89-i} dni temu"></i>`; }).join('');
+let seed = 0, filter = 'all';
+const row = ([name,target,state,time,avail,msg]) => { seed += 3; return `<details class="${state}">
+  <summary><span class="state" title="${label[state]}"><svg viewBox="0 0 20 20" role="img" aria-label="${label[state]}">${icon[state]}</svg></span>
+    <span><span class="name">${name}</span><span class="target">${target}</span>${msg?`<span class="msg">${msg}</span>`:''}</span>
+    ${spark(state,seed)}<span class="num lat" title="Ostatni czas odpowiedzi">${time}</span><span class="num" title="Dostępność, 90 dni">${avail}</span></summary>
+  <div class="detail"><div class="days">${days(state)}</div><div class="cap"><span>dawniej</span><span>dziś</span></div>
+    <ul class="log"><li><span>21:40:11</span><span>${label[state]}</span><span>${time}</span><span>${msg}</span></li>
+    <li><span>21:35:11</span><span>działa</span><span>190 ms</span></li><li><span>21:30:11</span><span>działa</span><span>177 ms</span></li></ul></div></details>`; };
+function render() {
+  seed = 0;
+  const keep = c => filter==='all' || c[2]===filter;
+  document.getElementById('list').innerHTML = '<div class="head"><span></span><span>Nazwa</span><span>Odpowiedź</span><span class="num">Teraz</span><span class="num">90 dni</span></div>' +
+    data.map(([g,checks]) => { const shown = checks.filter(keep); return shown.length ? `<div class="group">${g}</div>${shown.map(row).join('')}` : ''; }).join('');
+}
+const all = data.flatMap(g=>g[1]);
+function renderFilters() {
+  const options = [['all','Wszystkie'],['DOWN','Awarie'],['WARN','Uwagi'],['MAINT','Prace'],['UP','Działa']];
+  document.getElementById('filters').innerHTML = options.map(([key,text]) =>
+    `<button data-f="${key}" aria-pressed="${filter===key}">${text} ${key==='all'?all.length:all.filter(c=>c[2]===key).length}</button>`).join('');
+}
+document.getElementById('filters').onclick = e => { const f = e.target.dataset.f; if (f) { filter = f; renderFilters(); render(); } };
+document.getElementById('theme').onclick = () => { const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; root.dataset.theme = dark?'light':'dark'; };
+renderFilters(); render();
+</script>
+</body>
+</html>

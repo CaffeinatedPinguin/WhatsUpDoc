@@ -1,0 +1,84 @@
+# The whole configuration of one instance. Keep it in git; a change applies after a restart.
+# Secrets are written as ${NAME} and come from the environment (ops/secrets.env).
+# The key of every entry is its permanent id: a-z, 0-9 and '-'. Renaming it starts a new history.
+whatsupdoc:
+  title: Dom
+  # Time zone of the cron expressions, maintenance windows and daily history.
+  zone: Europe/Warsaw
+
+  # Lets a script pause checks: PUT and DELETE /api/pause. See the README.
+  #
+  # pause-token: ${PAUSE_TOKEN}
+
+  # HTTP and HTTPS addresses, requested by this server.
+  http:
+    example:
+      name: example.org
+      group: Strony
+      url: https://example.org
+      every: 60s
+      timeout: 10s
+      # Or the negation: unexpected-status: [200] is up with every status but 200.
+      expected-status: [200]
+      # Down after this many failures in a row.
+      failure-threshold: 3
+      # A warning this long before the certificate expires.
+      certificate-warning: 14d
+
+  # TCP ports: single numbers or ranges, at most 1024 per check.
+  ports:
+    database:
+      name: Baza WhatsUpDoc
+      group: Serwer
+      host: db
+      ports: ["5432"]
+      # "closed" reports ports that answer although they should not.
+      expect: open
+      every: 5m
+      timeout: 3s
+      failure-threshold: 2
+
+  # Jobs that call POST /api/heartbeats/<id>/start, /success or /fail.
+  # cron has seconds first: "0 0 3 * * *" is every day at 03:00.
+  #
+  # heartbeat-token: ${HEARTBEAT_TOKEN}
+  # heartbeats:
+  #   backup:
+  #     name: Backup
+  #     group: Serwer
+  #     cron: "0 0 3 * * *"
+  #     grace: 15m          # how late a ping may be
+  #     max-duration: 2h    # from /start to /success
+
+  # No alerts during these windows: repeating (cron + duration) or once (from + to).
+  #
+  # maintenance:
+  #   router:
+  #     checks: [database]
+  #     cron: "0 0 4 * * SUN"
+  #     duration: 1h
+
+  # notifications:
+  #   phone:
+  #     type: pushover
+  #     token: ${PUSHOVER_TOKEN}
+  #     user: ${PUSHOVER_USER}
+
+  # Instances that send their statuses here. Each has its own token.
+  #
+  # sources:
+  #   office:
+  #     name: Biuro
+  #     token: ${OFFICE_TOKEN}
+  #     stale-after: 5m
+
+  # Or: send the statuses of this instance elsewhere.
+  #
+  # push:
+  #   url: https://status.example.org
+  #   token: ${PUSH_TOKEN}
+  #   every: 60s
+
+  # retention:
+  #   results: 14d      # single results and job runs
+  #   summaries: 400d   # daily counts behind the history bars

@@ -1,0 +1,40 @@
+whatsupdoc:
+  title: Test
+  zone: Europe/Warsaw
+  heartbeat-token: heartbeat-secret
+  pause-token: pause-secret
+  http:
+    blog:
+      name: Blog
+      group: Strony
+      url: "http://localhost:1/"
+      every: 1h
+      failure-threshold: 2
+  ports:
+    nas:
+      name: NAS
+      group: Dom
+      host: localhost
+      ports: ["1"]
+  heartbeats:
+    backup:
+      name: Backup
+      group: Dom
+      cron: "0 0 3 * * *"
+      grace: 15m
+      max-duration: 2h
+    report:
+      name: Raport
+      group: Dom
+      cron: "0 0 4 * * *"
+  notifications:
+    phone:
+      type: pushover
+      token: app-token
+      user: user-key
+      url: "http://localhost:1/messages.json"
+  sources:
+    office:
+      name: Biuro
+      token: office-secret
+      stale-after: 5m

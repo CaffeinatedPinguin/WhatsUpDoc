@@ -1,0 +1,183 @@
+/* The status page: everything comes from the theme tokens. */
+
+/* Only as wide as its words, at the end of the line. */
+.range-switch {
+  align-self: flex-end;
+  max-width: 100%;
+}
+
+.section-title {
+  font-size: var(--mantine-font-size-md);
+}
+
+/* Configured names without spaces must not widen the page of a phone. */
+.banner,
+.section-title,
+.page-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  background: var(--app-color-surface);
+  border: 1px solid var(--app-color-border-soft);
+  border-radius: var(--app-radius-card);
+}
+
+.check + .check {
+  margin-block-start: var(--app-space-8);
+}
+
+/* Availability, name, then the history; a phone puts the history on its own line. */
+.check > summary {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: var(--app-space-4) var(--app-space-16);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  list-style: none;
+  cursor: pointer;
+}
+
+.check > summary::-webkit-details-marker {
+  display: none;
+}
+
+.check-pill .mantine-Badge-root {
+  width: 100%;
+}
+
+/* A long name or message without spaces must not widen the row beyond a phone. */
+.check-who,
+.check-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.check-message {
+  grid-column: 2 / -1;
+}
+
+.check[data-state='down'] .check-message {
+  color: var(--app-state-down-text);
+}
+
+.check[data-state='degraded'] .check-message {
+  color: var(--app-state-degraded-text);
+}
+
+.check[data-state='maintenance'] .check-message {
+  color: var(--app-state-maintenance-text);
+}
+
+.check-details {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-block-start: 1px solid var(--app-color-border-soft);
+}
+
+.history {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  height: var(--app-size-history-bar);
+}
+
+.history-bar {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border-radius: var(--app-radius-pill);
+  background: var(--app-state-up-solid);
+}
+
+.history-bar[data-state='degraded'] {
+  background: var(--app-state-degraded-solid);
+}
+
+.history-bar[data-state='down'] {
+  background: var(--app-state-down-solid);
+}
+
+.history-bar[data-state='maintenance'] {
+  background: var(--app-state-maintenance-solid);
+}
+
+/* No data: the same bar, greyed out. */
+.history-bar[data-state='unknown'] {
+  background: var(--app-state-unknown-bg);
+}
+
+/* A dot above a problem: visible without telling colours apart. */
+.history-bar[data-state='down']::before,
+.history-bar[data-state='degraded']::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -0.4rem;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: var(--app-state-marker);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--app-space-8);
+}
+
+.card {
+  padding: var(--app-space-8) var(--app-space-12);
+  border-radius: var(--app-radius-control);
+  background: var(--app-color-surface-subtle);
+}
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.entries li {
+  padding-block: var(--mantine-spacing-xs);
+  border-block-start: 1px solid var(--app-color-border-soft);
+}
+
+.check-line,
+.chart-axis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+.response-chart {
+  display: block;
+  width: 100%;
+  height: 6rem;
+}
+
+.response-chart polygon {
+  fill: var(--app-color-accent-text);
+  fill-opacity: 0.12;
+}
+
+.response-chart polyline {
+  fill: none;
+  stroke: var(--app-color-accent-text);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 40em) {
+  .check > summary {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+
+  .history,
+  .check-message {
+    grid-column: 1 / -1;
+  }
+}
