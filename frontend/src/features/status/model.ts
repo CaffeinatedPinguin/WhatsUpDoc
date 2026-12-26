@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Zod otherwise probes for eval, which the Content-Security-Policy of the page reports as a violation.
+z.config({ jitless: true })
+
 export const CheckStatus = {
   UP: 'UP',
   WARN: 'WARN',
